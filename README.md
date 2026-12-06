@@ -52,5 +52,6 @@ python -m http.server 8080
 
 Built by **Rio Mulyadi Pulungan** ([@riomulyadi](https://github.com/riomulyadi)) — Web & API Bug Bounty Hunter since 2019.
 
+- Free 100% Client-Side Attack Surface Mapper & Role Matrix: [**APIScope**](https://riomulyadi.github.io/apiscope/) ([`riomulyadi/apiscope`](https://github.com/riomulyadi/apiscope))
 - Open-Source AI Agent Skill: [`riomulyadi/bug-slop`](https://github.com/riomulyadi/bug-slop) (`npx skills add riomulyadi/bug-slop`)
-- Free Web API Field Checklist & Pro Report/Triage Kit (Notion OS + PDF): [lynk.id/rioncool22](https://lynk.id/rioncool22)
+- Free Web API Field Checklist, Pro Report/Triage Kit & Flagship Field Manual (Notion OS + PDF): [lynk.id/rioncool22](https://lynk.id/rioncool22)
