@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReportCraft: Client-Side HTTP Sanitizer and Pre-Triage Auditor</title>
+  <meta name="description" content="100% client-side HTTP sanitizer, secret redactor, and anti-slop pre-triage vulnerability report auditor for HackerOne, Google VRP, MSRC, Apple, and Indonesia VDP." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand-group">
+          <a href="./index.html" class="wordmark">ReportCraft</a>
+          <span id="privacy-note" class="privacy-note">100% lokal di browser, nol request keluar</span>
+        </div>
+
+        <nav class="nav-tabs" role="tablist" aria-label="Mode workbench">
+          <button id="tab-sanitize" class="nav-tab" role="tab" type="button" data-tab="sanitize" aria-selected="true" aria-controls="panel-sanitize">Sanitasi HTTP</button>
+          <button id="tab-audit" class="nav-tab" role="tab" type="button" data-tab="audit" aria-selected="false" aria-controls="panel-audit">Audit Draf</button>
+          <button id="tab-build" class="nav-tab" role="tab" type="button" data-tab="build" aria-selected="false" aria-controls="panel-build">Susun Laporan</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="lang-toggle" role="group" aria-label="Bahasa antarmuka">
+            <button type="button" class="lang-btn" data-lang="id" aria-pressed="true">ID</button>
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+          <a class="btn btn--secondary btn--sm" href="https://github.com/riomulyadi/bug-slop" target="_blank" rel="noopener noreferrer">bug-slop CLI</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="container">
+        <div class="workspace-header">
+          <div class="workspace-title-block">
+            <h1 id="workspace-title">Sanitasi HTTP &amp; cURL</h1>
+            <p id="workspace-desc" class="workspace-desc">Tempel request/response mentah dari Burp Suite. Seluruh JWT, Bearer token, Cookie, API key, dan PII disensor otomatis secara lokal di browser.</p>
+          </div>
+          <div class="toolbar">
+            <!-- Ganti URL di bawah dengan link toko Lynk.id Anda -->
+            <a class="btn btn--ghost btn--sm" href="https://github.com/riomulyadi/bug-slop" target="_blank" rel="noopener noreferrer">Agent Skill bug-slop</a>
+          </div>
+        </div>
+
+        <!-- TAB 1: SANITIZE HTTP -->
+        <section id="panel-sanitize" class="tab-panel" role="tabpanel" aria-labelledby="tab-sanitize">
+          <div id="sanitize-notice" class="notice-bar" hidden>
+            <span class="notice-text"></span>
+            <button type="button" class="btn btn--ghost btn--sm notice-undo" hidden>Undo</button>
+          </div>
+
+          <div class="split-grid">
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Raw HTTP / Burp Input</h2>
+                <div class="toolbar">
+                  <span id="sanitize-meta" class="pane-meta">0 chars</span>
+                  <button id="btn-load-http" type="button" class="btn btn--ghost btn--sm">Muat contoh HTTP</button>
+                  <button id="btn-clear-http" type="button" class="btn btn--ghost btn--sm">Kosongkan</button>
+                </div>
+              </div>
+              <div class="pane-body">
+                <label class="visually-hidden" for="sanitize-input">Raw HTTP request or response</label>
+                <textarea id="sanitize-input" class="code-input" spellcheck="false" placeholder="Tempel raw HTTP request/response dari Burp Suite atau DevTools..."></textarea>
+
+                <div class="option-strip" role="group" aria-label="Aturan redaksi">
+                  <label class="check-cell"><input id="opt-tokens" type="checkbox" checked /> JWT &amp; Bearer</label>
+                  <label class="check-cell"><input id="opt-cookies" type="checkbox" checked /> Cookie &amp; Session</label>
+                  <label class="check-cell"><input id="opt-apikeys" type="checkbox" checked /> API Key &amp; Secret</label>
+                  <label class="check-cell"><input id="opt-emails" type="checkbox" checked /> Email PII</label>
+                  <label class="check-cell"><input id="opt-host" type="checkbox" /> Samarkan Host</label>
+                  <label class="check-cell"><input id="opt-ips" type="checkbox" /> IP Internal</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Sanitized Output</h2>
+                <div class="toolbar">
+                  <button id="btn-copy-sanitized" type="button" class="btn btn--primary btn--sm">Salin HTTP Bersih</button>
+                  <button id="btn-copy-curl" type="button" class="btn btn--secondary btn--sm">Salin cURL PoC</button>
+                </div>
+              </div>
+              <div class="pane-body">
+                <div id="sanitize-empty" class="empty-state" hidden>
+                  <p id="sanitize-empty-text">Tempel raw HTTP request/response untuk melihat hasil sanitasi.</p>
+                </div>
+
+                <div id="sanitize-result-wrap">
+                  <div class="stat-strip" aria-label="Ringkasan redaksi">
+                    <div class="stat-cell">
+                      <div id="sanitize-count-total" class="stat-value">0</div>
+                      <div class="stat-label">Total disensor</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="sanitize-count-tokens" class="stat-value">0</div>
+                      <div class="stat-label">JWT &amp; Bearer</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="sanitize-count-cookies" class="stat-value">0</div>
+                      <div class="stat-label">Nilai Cookie</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="sanitize-count-keys" class="stat-value">0</div>
+                      <div class="stat-label">Key / PII / Host</div>
+                    </div>
+                  </div>
+
+                  <pre id="sanitize-output" class="code-output"></pre>
+
+                  <div id="curl-preview-wrap" style="margin-top: var(--space-md);" hidden>
+                    <div class="field-label" style="margin-bottom: var(--space-2xs);">Minimal cURL PoC (Auto-generated)</div>
+                    <pre id="curl-output" class="code-output" style="min-height: 110px;"></pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: AUDIT DRAFT -->
+        <section id="panel-audit" class="tab-panel" role="tabpanel" aria-labelledby="tab-audit" hidden>
+          <div id="audit-notice" class="notice-bar" hidden>
+            <span class="notice-text"></span>
+            <button type="button" class="btn btn--ghost btn--sm notice-undo" hidden>Undo</button>
+          </div>
+
+          <div class="split-grid">
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Draft Laporan / Catatan Temuan</h2>
+                <div class="toolbar">
+                  <span id="audit-meta" class="pane-meta">0 words</span>
+                  <button id="btn-load-slop" type="button" class="btn btn--ghost btn--sm">Contoh Slop</button>
+                  <button id="btn-load-clean" type="button" class="btn btn--ghost btn--sm">Contoh Bersih</button>
+                  <button id="btn-clear-audit" type="button" class="btn btn--ghost btn--sm">Kosongkan</button>
+                </div>
+              </div>
+              <div class="pane-body">
+                <div class="toolbar" style="margin-bottom: var(--space-sm); justify-content: space-between;">
+                  <div class="platform-inline">
+                    <label for="audit-platform" class="field-label">Target VRP:</label>
+                    <select id="audit-platform" class="select-field">
+                      <option value="hackerone">HackerOne</option>
+                      <option value="google">Google VRP</option>
+                      <option value="msrc">Microsoft MSRC</option>
+                      <option value="apple">Apple Security Bounty</option>
+                      <option value="vdp-id">VDP Indonesia</option>
+                      <option value="generic">Generic Web/API</option>
+                    </select>
+                  </div>
+                  <button id="btn-auto-redact" type="button" class="btn btn--secondary btn--sm" disabled>Sensor Rahasia Otomatis</button>
+                </div>
+
+                <label class="visually-hidden" for="audit-input">Draft vulnerability report text</label>
+                <textarea id="audit-input" class="code-input" spellcheck="false" placeholder="Tempel draf laporan Markdown/teks Anda di sini untuk diuji terhadap aturan bug-slop..."></textarea>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Hasil Audit Pre-Triage (bug-slop Engine)</h2>
+                <span class="pane-meta">Deterministic local check</span>
+              </div>
+              <div class="pane-body">
+                <div id="audit-empty" class="empty-state" hidden>
+                  <p id="audit-empty-text">Tempel draf laporan untuk menjalankan pemeriksaan.</p>
+                </div>
+
+                <div id="audit-result-wrap">
+                  <div id="verdict-bar" class="verdict-bar verdict-bar--empty">
+                    <div>
+                      <div id="verdict-code" class="verdict-code">READY_FOR_HUMAN_REVIEW</div>
+                      <div id="verdict-summary" class="verdict-summary"></div>
+                    </div>
+                  </div>
+
+                  <div class="stat-strip" aria-label="Hitungan temuan audit">
+                    <div class="stat-cell">
+                      <div id="audit-stat-blockers" class="stat-value">0</div>
+                      <div class="stat-label">Blocker</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="audit-stat-highs" class="stat-value">0</div>
+                      <div class="stat-label">High</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="audit-stat-mediums" class="stat-value">0</div>
+                      <div class="stat-label">Medium</div>
+                    </div>
+                    <div class="stat-cell">
+                      <div id="audit-stat-redactions" class="stat-value">0</div>
+                      <div class="stat-label">Redaction</div>
+                    </div>
+                  </div>
+
+                  <div id="audit-pass-note" class="empty-state" hidden>
+                    <p>Tidak ada sinyal AI slop, jebakan false positive statis, atau kebocoran kredensial yang terpicu. Lanjutkan verifikasi akhir scope dan duplikat sebelum mengirim laporan.</p>
+                  </div>
+
+                  <div id="audit-table-wrap" class="spec-table-wrap">
+                    <table class="spec-table">
+                      <thead>
+                        <tr>
+                          <th>Severity</th>
+                          <th>Code</th>
+                          <th>Catatan</th>
+                          <th>Bukti</th>
+                        </tr>
+                      </thead>
+                      <tbody id="audit-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: BUILD REPORT -->
+        <section id="panel-build" class="tab-panel" role="tabpanel" aria-labelledby="tab-build" hidden>
+          <div id="build-notice" class="notice-bar" hidden>
+            <span class="notice-text"></span>
+            <button type="button" class="btn btn--ghost btn--sm notice-undo" hidden>Undo</button>
+          </div>
+
+          <div class="split-grid">
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Detail Temuan Terverifikasi</h2>
+                <span class="pane-meta">Auto-redacted HTTP</span>
+              </div>
+              <div class="pane-body">
+                <div class="field-grid">
+                  <div class="field-group">
+                    <label class="field-label" for="b-platform">Template Platform</label>
+                    <select id="b-platform" class="select-field">
+                      <option value="hackerone">HackerOne (EN)</option>
+                      <option value="google">Google VRP (EN)</option>
+                      <option value="msrc">Microsoft MSRC (EN)</option>
+                      <option value="apple">Apple Security Bounty (EN)</option>
+                      <option value="vdp-id">VDP Indonesia (ID)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-class">Kelas Kerentanan</label>
+                    <input id="b-class" class="text-field" type="text" value="BOLA" placeholder="BOLA, BFLA, OAuth, Mass Assignment" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-host">Host In-Scope</label>
+                    <input id="b-host" class="text-field" type="text" value="api.target.example" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-endpoint">Method &amp; Endpoint</label>
+                    <input id="b-endpoint" class="text-field" type="text" value="GET /api/v2/invoices/{id}" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-role">Peran Penyerang</label>
+                    <input id="b-role" class="text-field" type="text" value="any standard authenticated user" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-boundary">Security Boundary</label>
+                    <input id="b-boundary" class="text-field" type="text" value="multi-tenant isolation security boundary" />
+                  </div>
+                  <div class="field-group field-group--full">
+                    <label class="field-label" for="b-impact">Dampak Konkret (Faktual)</label>
+                    <input id="b-impact" class="text-field" type="text" value="read private invoice records belonging to unrelated tenants" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-control">Expected (Control)</label>
+                    <input id="b-control" class="text-field" type="text" value="403 Forbidden (Account B does not own Account A's resource)" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="b-actual">Actual (Observed)</label>
+                    <input id="b-actual" class="text-field" type="text" value="HTTP/1.1 200 OK returning Account A's private billing JSON" />
+                  </div>
+                  <div class="field-group field-group--full">
+                    <label class="field-label" for="b-http">Raw HTTP Request (otomatis disensor saat dirakit)</label>
+                    <textarea id="b-http" class="textarea-field mono-code" spellcheck="false" placeholder="Opsional: tempel raw HTTP request dari Burp Suite..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane">
+              <div class="pane-head">
+                <h2 class="pane-title">Pratinjau Laporan Markdown</h2>
+                <div class="toolbar">
+                  <span id="build-meta" class="pane-meta">0 chars</span>
+                  <button id="btn-copy-report" type="button" class="btn btn--primary btn--sm">Salin Markdown</button>
+                  <button id="btn-download-report" type="button" class="btn btn--secondary btn--sm">Unduh .md</button>
+                  <button id="btn-send-to-audit" type="button" class="btn btn--ghost btn--sm">Kirim ke Audit</button>
+                </div>
+              </div>
+              <div class="pane-body">
+                <pre id="build-output" class="code-output" style="min-height: 460px;"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <noscript>
+          <div class="notice-bar" style="margin-top: var(--space-md);">
+            <span>ReportCraft berjalan 100% di sisi klien menggunakan JavaScript. Aktifkan JavaScript di browser Anda untuk memakai sanitizer dan auditor interaktif.</span>
+          </div>
+        </noscript>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="container footer-inner">
+        <span>Dibuat oleh Rio Mulyadi Pulungan (Web &amp; API Bug Hunter sejak 2019). Seluruh pemrosesan berjalan lokal di browser Anda.</span>
+        <div class="footer-links">
+          <a href="https://github.com/riomulyadi/bug-slop" target="_blank" rel="noopener noreferrer">Skill AI bug-slop</a>
+          <!-- Ganti URL di bawah dengan link produk Pro Kit di Lynk.id Anda -->
+          <a href="https://github.com/riomulyadi" target="_blank" rel="noopener noreferrer">GitHub riomulyadi</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
